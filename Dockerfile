@@ -3,5 +3,6 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
 COPY . .
-ENV DATA_DIR=/data
+ENV DATA_DIR=/tmp/survey-data
+EXPOSE 8080
 CMD ["node","server.js"]
