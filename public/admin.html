@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>جامع الاستبانات</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#EEF2F6;color:#0F2A43;font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.7}
+.w{max-width:1000px;margin:0 auto;padding:16px}.hd{background:#0F2A43;color:#fff;border-radius:14px;padding:16px 20px;margin-bottom:14px}.hd small{color:#E3B94D}.hd h1{margin:2px 0 0;font-size:19px}
+.g{display:grid;grid-template-columns:300px 1fr;gap:14px}@media(max-width:760px){.g{grid-template-columns:1fr}}
+.c{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}.c h2{font-size:15px;margin:0 0 10px;border-right:4px solid #E3B94D;padding-right:8px}
+#qr{text-align:center}#qr img{width:240px;height:240px}.url{direction:ltr;text-align:center;background:#EEF2F6;border-radius:8px;padding:8px;font-family:Consolas,monospace;font-size:14px;word-break:break-all;margin:8px 0}
+button,.b{font:inherit;font-weight:bold;background:#0F2A43;color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;margin:3px 0;text-decoration:none;display:inline-block}.b2{background:#fff;color:#0F2A43;border:1.5px solid #0F2A43}.bd{background:#B42318}
+.big{font-size:44px;font-weight:bold;color:#0F2A43;line-height:1}.k{display:flex;gap:10px}.k>div{flex:1;background:#EEF2F6;border-radius:10px;padding:10px;text-align:center;font-size:13px}.k b{display:block;font-size:24px}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}.row .t{flex:1}.bar{width:150px;height:10px;background:#E3E9F0;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#0F2A43}.row b{width:34px;text-align:left}
+.op{border-top:1px solid #E6EBF1;padding:6px 0;font-size:13.5px}input[type=text]{width:100%;font:inherit;padding:8px;border:1.5px solid #CBD5E0;border-radius:8px}
+.note{font-size:12.5px;color:#4A5B6E}select{font:inherit;padding:6px;width:100%;margin-bottom:6px}
+</style></head><body><div class="w">
+<div class="hd"><small>جامعة العميد · كلية التمريض</small><h1>لوحة نتائج الاستبانة</h1></div>
+<div class="g"><div>
+<div class="c"><h2>رابط المشاركين</h2><div id="qr">…</div><select id="ips" style="display:none"></select><div class="url" id="url"></div>
+<button onclick="cp()">نسخ الرابط</button>
+<p class="note">هذا الرابط يفتح من أي موبايل وأي شبكة، بدون تسجيل دخول.</p></div>
+<div class="c"><h2>العنوان</h2><input type="text" id="ttl"><button class="b2" onclick="st()" style="margin-top:6px">حفظ العنوان</button></div>
+<div class="c"><h2>إجراءات</h2><a class="b" href="/admin/export.xlsx" download>تصدير Excel</a><br><button class="b2" onclick="load()">تحديث النتائج</button><br><button class="bd" onclick="clr()">حذف كل الإجابات</button></div>
+</div><div>
+<div class="c"><div class="k"><div><span>عدد المشاركين</span><b id="n">0</b></div><div><span>المتوسط العام / 5</span><b id="all">–</b></div><div><span>نسبة الرضا</span><b id="sat">–</b></div><div><span>سجّلوا الحضور</span><b id="att">0</b></div></div></div>
+<div class="c"><h2>متوسط كل عبارة</h2><div id="av"></div></div>
+<div class="c"><h2>الإجابات المفتوحة</h2><div id="op"></div></div>
+</div></div></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let info,cur='';
+async function init(){info=await (await fetch('/admin/api/info')).json();$('#att').textContent=info.attend;$('#ttl').value=info.title;
+ const s=$('#ips');if(!info.urls.length){$('#qr').innerHTML='<p>لا توجد شبكة متصلة. اتصل بالواي فاي أو شغّل Hotspot.</p>';$('#url').textContent='';}else{
+ if(info.urls.length>1){s.style.display='';s.innerHTML=info.urls.map(u=>`<option value="${esc(u.url)}">${esc(u.name)} — ${esc(u.url)}</option>`).join('');s.onchange=()=>show(s.value)}
+ show(info.urls[0].url)}
+ load();setInterval(load,5000)}
+function show(u){cur=u;$('#url').textContent=u;$('#qr').innerHTML=`<img src="/admin/qr.svg?u=${encodeURIComponent(u)}">`}
+function cp(){navigator.clipboard&&navigator.clipboard.writeText(cur)}
+async function load(){fetch('/admin/api/info').then(r=>r.json()).then(i=>$('#att').textContent=i.attend);const d=await (await fetch('/admin/api/results')).json();$('#n').textContent=d.count;$('#all').textContent=d.count?d.all.toFixed(2):'–';$('#sat').textContent=d.count?Math.round(d.sat)+'%':'–';
+ $('#av').innerHTML=d.statements.map((t,i)=>`<div class="row"><span class="t">${i+1}. ${esc(t)}</span><div class="bar"><i style="width:${d.avgs[i]/5*100}%"></i></div><b>${d.count?d.avgs[i].toFixed(2):'–'}</b></div>`).join('');
+ $('#op').innerHTML=d.open.map(o=>`<div style="margin-top:8px"><b>${esc(o.q)}</b> <span class="note">(${o.items.length})</span>${o.items.map(x=>`<div class="op">${esc(x)}</div>`).join('')}</div>`).join('')}
+async function st(){await fetch('/admin/api/config',{method:'POST',body:JSON.stringify({title:$('#ttl').value})});alert('تم الحفظ')}
+async function clr(){if(!confirm('سيتم حذف كل الإجابات نهائياً. متأكد؟'))return;if(!confirm('تأكيد أخير: صدّرت Excel قبل الحذف؟ المتابعة؟'))return;await fetch('/admin/api/clear',{method:'POST',body:JSON.stringify({confirm:'DELETE'})});load()}
+init();
+</script></body></html>
